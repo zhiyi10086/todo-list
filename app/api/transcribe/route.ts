@@ -80,7 +80,10 @@ export async function POST(request: Request) {
     const buf = Buffer.from(await file.arrayBuffer());
     const ext = (file.name.split(".").pop() || "").toLowerCase() || "webm";
 
-    let { resp, raw } = await callSiliconFlow(new Blob([buf]), file.name);
+    let { resp, raw } = await callSiliconFlow(
+      new Blob([new Uint8Array(buf)]),
+      file.name
+    );
 
     // 若接口报格式不支持（400/415/422），尝试服务端转 wav 后再调一次
     if (!resp.ok && (resp.status === 400 || resp.status === 415 || resp.status === 422)) {
@@ -88,7 +91,7 @@ export async function POST(request: Request) {
       const transcoded = await transcodeToWav(buf, ext);
       if (transcoded) {
         ({ resp, raw } = await callSiliconFlow(
-          new Blob([transcoded.buffer]),
+          new Blob([new Uint8Array(transcoded.buffer)]),
           `converted.${transcoded.ext}`
         ));
       }
